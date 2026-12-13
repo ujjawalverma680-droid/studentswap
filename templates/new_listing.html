@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Add listing | StudentSwap{% endblock %}
+{% block content %}
+<section class="form-card wide">
+  <p class="eyebrow">GIVE SOMETHING A SECOND LIFE</p>
+  <h1>Share a resource</h1>
+  <form method="post" enctype="multipart/form-data">
+    <label>Title
+      <input name="title" required maxlength="100" placeholder="e.g. First-year programming textbook">
+    </label>
+
+    <label>Category
+      <select name="category" required>
+        <option value="">Choose a category</option>
+        <option>Books</option>
+        <option>Notes</option>
+        <option>Study material</option>
+        <option>Stationery</option>
+        <option>Other</option>
+      </select>
+    </label>
+
+    <label>Description
+      <textarea name="description" required rows="4" placeholder="Describe its condition and details"></textarea>
+    </label>
+
+    <label>What would you like in exchange? (optional)
+      <input name="exchange_for" placeholder="e.g. Maths notes">
+    </label>
+
+    <label>Upload photo or study file (optional — PNG, JPG, JPEG, WEBP, PDF, DOC, DOCX, TXT; max 10 MB)
+      <input id="listing-file" name="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.doc,.docx,.txt,image/png,image/jpeg,image/webp,application/pdf,.doc,.docx,text/plain">
+    </label>
+
+    <div id="file-preview-wrap" style="display: none; margin: 12px 0;">
+      <p class="muted" style="margin-bottom: 6px;">Selected file preview:</p>
+      <img id="image-preview" src="" alt="Selected listing preview" style="display: none; max-width: 260px; max-height: 200px; object-fit: cover; border-radius: 8px; border: 1px solid #d0d7de;">
+      <div id="doc-preview" style="display: none; padding: 10px 12px; border-radius: 8px; border: 1px solid #d0d7de; background: #f8fafc; font-size: 0.95rem;"></div>
+    </div>
+
+    <button class="button">Publish listing</button>
+  </form>
+</section>
+
+<script>
+  (function () {
+    var fileInput = document.getElementById("listing-file");
+    var previewWrap = document.getElementById("file-preview-wrap");
+    var previewImg = document.getElementById("image-preview");
+    var docPreview = document.getElementById("doc-preview");
+    var imageExts = ["png", "jpg", "jpeg", "webp"];
+
+    if (!fileInput || !previewWrap || !previewImg || !docPreview) return;
+
+    fileInput.addEventListener("change", function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        previewImg.src = "";
+        previewImg.style.display = "none";
+        docPreview.textContent = "";
+        docPreview.style.display = "none";
+        previewWrap.style.display = "none";
+        return;
+      }
+
+      var parts = file.name.split(".");
+      var ext = parts.length > 1 ? parts.pop().toLowerCase() : "";
+      var sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      previewWrap.style.display = "block";
+
+      if (imageExts.indexOf(ext) !== -1) {
+        docPreview.style.display = "none";
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          previewImg.src = e.target.result;
+          previewImg.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      } else {
+        previewImg.style.display = "none";
+        previewImg.src = "";
+        docPreview.textContent = "Document: " + file.name + " (" + sizeMB + " MB)";
+        docPreview.style.display = "block";
+      }
+    });
+  })();
+</script>
+{% endblock %}

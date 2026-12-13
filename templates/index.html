@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}StudentSwap | Exchange with students{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">THE STUDENT COMMUNITY MARKETPLACE</p>
+  <h1>Share more.<br><span>Spend less.</span></h1>
+  <p class="hero-copy">Find books, notes and useful study resources shared by fellow students on your campus.</p>
+  <div class="actions"><a class="button" href="{{ url_for('browse') }}">Explore listings</a><a class="button secondary" href="{{ url_for('register') }}">Create an account</a></div>
+  <div class="hero-note">A simple place to exchange what you have for what you need.</div>
+</section>
+<section class="section-head"><div><p class="eyebrow">COMMUNITY PICKS</p><h2>Recently shared</h2></div><a href="{{ url_for('browse') }}">View all →</a></section>
+<div class="cards">
+{% for item in listings %}
+  {% set ext = item.image_filename.rsplit('.', 1)[1].lower() if item.image_filename and '.' in item.image_filename else '' %}
+  <article class="listing-card">
+    <span class="tag">{{ item.category }}</span>
+    {% if item.image_filename and ext in ['png', 'jpg', 'jpeg', 'webp'] %}
+      <img src="{{ url_for('static', filename='uploads/' + item.image_filename) }}" alt="{{ item.title }}" style="width:100%; height:160px; object-fit:cover; border-radius:10px; margin-top:12px;">
+    {% elif item.image_filename %}
+      <p style="margin-top:12px;"><a href="{{ url_for('static', filename='uploads/' + item.image_filename) }}" target="_blank">View attachment ({{ ext|upper }})</a></p>
+    {% endif %}
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.description }}</p>
+    {% if item.exchange_for %}<p><strong>Looking for:</strong> {{ item.exchange_for }}</p>{% endif %}
+    <small>Shared by {{ item.owner_name }}</small>
+  </article>
+{% else %}
+  <div class="empty">No listings yet. Be the first student to share something useful.</div>
+{% endfor %}
+</div>
+{% endblock %}

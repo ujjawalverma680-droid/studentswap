@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Explore | StudentSwap{% endblock %}
+{% block content %}
+<section class="section-head">
+  <div><p class="eyebrow">DISCOVER</p><h1>Explore listings</h1></div>
+  {% if session.get('user_id') %}<a class="button" href="{{ url_for('new_listing') }}">+ Add listing</a>{% endif %}
+</section>
+<form class="search" method="get">
+  <input name="q" value="{{ search }}" placeholder="Search books, notes or categories">
+  <button class="button">Search</button>
+</form>
+<div class="cards">
+{% for item in listings %}
+  {% set ext = item.image_filename.rsplit('.', 1)[1].lower() if item.image_filename and '.' in item.image_filename else '' %}
+  <article class="listing-card">
+    <span class="tag">{{ item.category }}</span>
+    {% if item.image_filename and ext in ['png', 'jpg', 'jpeg', 'webp'] %}
+      <img src="{{ url_for('static', filename='uploads/' + item.image_filename) }}" alt="{{ item.title }}" style="width:100%; height:160px; object-fit:cover; border-radius:10px; margin-top:12px;">
+    {% elif item.image_filename %}
+      <p style="margin-top:12px;"><a href="{{ url_for('static', filename='uploads/' + item.image_filename) }}" target="_blank">View attachment ({{ ext|upper }})</a></p>
+    {% endif %}
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.description }}</p>
+    {% if item.exchange_for %}<p><strong>Looking for:</strong> {{ item.exchange_for }}</p>{% endif %}
+    <small>Shared by {{ item.owner_name }}</small>
+    {% if session.get('user_id') and session.get('user_id') != item.owner_id %}
+      <form method="post" action="{{ url_for('send_request', listing_id=item.id) }}">
+        <input name="message" placeholder="Add a short message (optional)">
+        <button class="button small">Request exchange</button>
+      </form>
+    {% elif not session.get('user_id') %}
+      <p style="margin-top:10px;"><a href="{{ url_for('login') }}">Log in to request</a></p>
+    {% endif %}
+  </article>
+{% else %}
+  <div class="empty">No matching listings found.</div>
+{% endfor %}
+</div>
+{% endblock %}
