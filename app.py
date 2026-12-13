@@ -65,7 +65,7 @@ def init_db():
         cols = [row["name"] for row in db.execute("PRAGMA table_info(listings)").fetchall()]
         if "image_filename" not in cols:
             db.execute("ALTER TABLE listings ADD COLUMN image_filename TEXT")
-
+init_db()
 
 @app.errorhandler(413)
 def file_too_large(e):
