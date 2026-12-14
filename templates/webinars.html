@@ -1,44 +1,85 @@
-<!doctype html>
-<html>
-<head><meta charset="utf-8"><title>Webinars & Meetings - StudentSwap</title></head>
-<body>
-  <h2>Study Webinars & Group Meetings</h2>
-  <p>
-    <a href="{{ url_for('home') }}">Home</a> |
-    <a href="{{ url_for('browse') }}">Listings</a> |
-    <a href="{{ url_for('inbox') }}">Inbox</a> |
-    <a href="{{ url_for('dashboard') }}">Dashboard</a>
-  </p>
+{% extends "base.html" %}
+{% block title %}Webinars & Meetings - StudentSwap{% endblock %}
 
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      {% for m in messages %}<p><strong>{{ m }}</strong></p>{% endfor %}
-    {% endif %}
-  {% endwith %}
+{% block content %}
+<style>
+  .web-wrap { max-width: 920px; margin: 20px auto; font-family: system-ui, -apple-system, sans-serif; }
+  .web-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .web-header h2 { margin: 0; font-size: 1.6rem; }
+  .web-sub { color: #64748b; font-size: 0.88rem; }
+  .pill-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-nav a { text-decoration: none; padding: 7px 14px; border-radius: 999px; background: #f1f5f9; color: #0f172a; font-size: 0.9rem; font-weight: 500; }
+  .pill-nav a:hover { background: #e2e8f0; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+  .card h3 { margin: 0 0 14px; font-size: 1.15rem; }
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .form-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 0.92rem; }
+  .form-input:focus { outline: none; border-color: #2563eb; }
+  .btn-post { margin-top: 14px; padding: 10px 18px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+  .btn-post:hover { background: #1d4ed8; }
+  .session-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+  .session-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+  .badge { display: inline-block; background: #eff6ff; color: #1d4ed8; font-size: 0.78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .session-title { margin: 0 0 6px; font-size: 1.1rem; color: #0f172a; }
+  .session-meta { margin: 0; font-size: 0.85rem; color: #64748b; }
+  .btn-join { display: inline-block; text-align: center; text-decoration: none; background: #16a34a; color: #fff; padding: 9px 14px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; }
+  .btn-join:hover { background: #15803d; }
+</style>
+
+<div class="web-wrap">
+  <div class="web-header">
+    <div>
+      <h2>Study Webinars & Group Meetings</h2>
+      <span class="web-sub">Join or host study sessions via Google Meet, Zoom, or Jitsi</span>
+    </div>
+    <div class="pill-nav">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('browse') }}">Listings</a>
+      <a href="{{ url_for('inbox') }}">Inbox</a>
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    </div>
+  </div>
 
   {% if session.get("user_id") %}
-    <h3>Host a Webinar / Meeting (Google Meet / Zoom / Jitsi Link)</h3>
-    <form method="post">
-      <p><input type="text" name="title" placeholder="Session Title" required></p>
-      <p><input type="text" name="topic" placeholder="Topic / Subject" required></p>
-      <p><input type="text" name="scheduled_for" placeholder="Date & Time (e.g. Tomorrow 6 PM)"></p>
-      <p><input type="text" name="meeting_url" placeholder="Meeting Link (https://meet.google.com/...)" required></p>
-      <button type="submit">Post Webinar</button>
-    </form>
-  {% else %}
-    <p><a href="{{ url_for('login') }}">Log in</a> to post a webinar link.</p>
-  {% endif %}
-
-  <hr>
-  <h3>Upcoming & Active Sessions</h3>
-  {% for w in webinars %}
-    <div style="margin-bottom: 16px;">
-      <h4>{{ w.title }} — {{ w.topic }}</h4>
-      <p>Host: {{ w.host_name }} {% if w.scheduled_for %}| Time: {{ w.scheduled_for }}{% endif %}</p>
-      <p><a href="{{ w.meeting_url }}" target="_blank" rel="noopener noreferrer">Join Meeting</a></p>
+    <div class="card">
+      <h3>Host a Webinar / Meeting</h3>
+      <form method="post">
+        <div class="form-grid">
+          <input class="form-input" type="text" name="title" placeholder="Session Title (e.g. Python Revision)" required>
+          <input class="form-input" type="text" name="topic" placeholder="Topic / Subject" required>
+          <input class="form-input" type="text" name="scheduled_for" placeholder="Date & Time (e.g. Tomorrow 6 PM)">
+          <input class="form-input" type="text" name="meeting_url" placeholder="Meeting Link (https://meet.google.com/...)" required>
+        </div>
+        <button class="btn-post" type="submit">Post Webinar</button>
+      </form>
     </div>
   {% else %}
-    <p>No webinars scheduled yet.</p>
-  {% endfor %}
-</body>
-</html>
+    <div class="card">
+      <p style="margin:0;"><a href="{{ url_for('login') }}" style="color:#2563eb; font-weight:600;">Log in</a> to post a webinar link.</p>
+    </div>
+  {% endif %}
+
+  <h3 style="margin: 0 0 14px;">Upcoming & Active Sessions</h3>
+  {% if webinars %}
+    <div class="session-grid">
+      {% for w in webinars %}
+        <div class="session-card">
+          <div>
+            <span class="badge">{{ w.topic }}</span>
+            <h4 class="session-title">{{ w.title }}</h4>
+            <p class="session-meta">Host: <strong>{{ w.host_name }}</strong></p>
+            {% if w.scheduled_for %}
+              <p class="session-meta">Time: {{ w.scheduled_for }}</p>
+            {% endif %}
+          </div>
+          <a class="btn-join" href="{{ w.meeting_url }}" target="_blank" rel="noopener noreferrer">Join Meeting</a>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <p class="web-sub" style="margin:0;">No webinars scheduled yet.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
