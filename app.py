@@ -62,10 +62,36 @@ def init_db():
                 FOREIGN KEY(requester_id) REFERENCES users(id)
             )
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sender_id INTEGER NOT NULL,
+                receiver_id INTEGER NOT NULL,
+                body TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(sender_id) REFERENCES users(id),
+                FOREIGN KEY(receiver_id) REFERENCES users(id)
+            )
+        """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS webinars (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                topic TEXT NOT NULL,
+                meeting_url TEXT NOT NULL,
+                scheduled_for TEXT,
+                host_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(host_id) REFERENCES users(id)
+            )
+        """)
         cols = [row["name"] for row in db.execute("PRAGMA table_info(listings)").fetchall()]
         if "image_filename" not in cols:
             db.execute("ALTER TABLE listings ADD COLUMN image_filename TEXT")
+
+
 init_db()
+
 
 @app.errorhandler(413)
 def file_too_large(e):
@@ -288,6 +314,92 @@ def delete_listing(listing_id):
 
     flash("Listing deleted.")
     return redirect(url_for("dashboard"))
+
+
+@app.route("/inbox")
+def inbox():
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    uid = session["user_id"]
+    with get_db() as db:
+        users = db.execute("SELECT id, name, email FROM users WHERE id != ? ORDER BY name", (uid,)).fetchall()
+        recent = db.execute("""
+            SELECT m.*, u.name AS other_name, u.id AS other_id
+            FROM messages m
+            JOIN users u ON u.id = CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END
+            WHERE m.sender_id = ? OR m.receiver_id = ?
+            ORDER BY m.created_at DESC
+        """, (uid, uid, uid)).fetchall()
+    return render_template("inbox.html", users=users, recent=recent)
+
+
+@app.route("/chat/<int:other_user_id>", methods=["GET", "POST"])
+def chat(other_user_id):
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    uid = session["user_id"]
+    if other_user_id == uid:
+        flash("You cannot message yourself.")
+        return redirect(url_for("inbox"))
+
+    with get_db() as db:
+        other = db.execute("SELECT id, name, email FROM users WHERE id = ?", (other_user_id,)).fetchone()
+        if not other:
+            flash("User not found.")
+            return redirect(url_for("inbox"))
+
+        if request.method == "POST":
+            body = request.form.get("body", "").strip()
+            if body:
+                db.execute(
+                    "INSERT INTO messages (sender_id, receiver_id, body) VALUES (?, ?, ?)",
+                    (uid, other_user_id, body)
+                )
+            return redirect(url_for("chat", other_user_id=other_user_id))
+
+        msgs = db.execute("""
+            SELECT messages.*, users.name AS sender_name
+            FROM messages
+            JOIN users ON users.id = messages.sender_id
+            WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+            ORDER BY messages.created_at ASC, messages.id ASC
+        """, (uid, other_user_id, other_user_id, uid)).fetchall()
+
+    return render_template("chat.html", other=other, messages=msgs)
+
+
+@app.route("/webinars", methods=["GET", "POST"])
+def webinars():
+    if request.method == "POST":
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+        title = request.form.get("title", "").strip()
+        topic = request.form.get("topic", "").strip()
+        meeting_url = request.form.get("meeting_url", "").strip()
+        scheduled_for = request.form.get("scheduled_for", "").strip()
+
+        if not title or not topic or not meeting_url:
+            flash("Please enter title, topic, and meeting link (Google Meet / Zoom / Jitsi).")
+            return redirect(url_for("webinars"))
+
+        if not (meeting_url.startswith("http://") or meeting_url.startswith("https://")):
+            meeting_url = "https://" + meeting_url
+
+        with get_db() as db:
+            db.execute("""
+                INSERT INTO webinars (title, topic, meeting_url, scheduled_for, host_id)
+                VALUES (?, ?, ?, ?, ?)
+            """, (title, topic, meeting_url, scheduled_for, session["user_id"]))
+        flash("Webinar session posted.")
+        return redirect(url_for("webinars"))
+
+    with get_db() as db:
+        sessions_list = db.execute("""
+            SELECT webinars.*, users.name AS host_name
+            FROM webinars JOIN users ON users.id = webinars.host_id
+            ORDER BY webinars.created_at DESC
+        """).fetchall()
+    return render_template("webinars.html", webinars=sessions_list)
 
 
 if __name__ == "__main__":
