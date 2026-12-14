@@ -1,39 +1,82 @@
-<!doctype html>
-<html>
-<head><meta charset="utf-8"><title>Inbox - StudentSwap</title></head>
-<body>
-  <h2>Message Inbox</h2>
-  <p>
-    <a href="{{ url_for('dashboard') }}">Dashboard</a> |
-    <a href="{{ url_for('browse') }}">Listings</a> |
-    <a href="{{ url_for('webinars') }}">Webinars</a>
-  </p>
+{% extends "base.html" %}
+{% block title %}Inbox - StudentSwap{% endblock %}
 
-  {% with messages = get_flashed_messages() %}
-    {% if messages %}
-      {% for m in messages %}<p><strong>{{ m }}</strong></p>{% endfor %}
-    {% endif %}
-  {% endwith %}
+{% block content %}
+<style>
+  .feature-wrap { max-width: 900px; margin: 20px auto; font-family: system-ui, -apple-system, sans-serif; }
+  .feature-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .feature-header h2 { margin: 0; font-size: 1.6rem; }
+  .pill-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill-nav a { text-decoration: none; padding: 7px 14px; border-radius: 999px; background: #f1f5f9; color: #0f172a; font-size: 0.9rem; font-weight: 500; }
+  .pill-nav a:hover { background: #e2e8f0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+  .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+  .card h3 { margin: 0 0 14px; font-size: 1.1rem; color: #0f172a; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; }
+  .user-list, .msg-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+  .user-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #eef2f6; }
+  .user-name { font-weight: 600; color: #0f172a; display: block; }
+  .user-sub { font-size: 0.82rem; color: #64748b; }
+  .btn-chat { text-decoration: none; background: #2563eb; color: #fff; padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+  .btn-chat:hover { background: #1d4ed8; }
+  .msg-item { padding: 12px; border-radius: 10px; background: #f8fafc; border-left: 3px solid #2563eb; }
+  .msg-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 0.85rem; }
+  .msg-body { margin: 0; color: #334155; font-size: 0.92rem; }
+  .empty-state { color: #64748b; font-size: 0.92rem; padding: 12px 0; margin: 0; }
+</style>
 
-  <h3>Start or Open Chat with a Student</h3>
-  <ul>
-    {% for u in users %}
-      <li><a href="{{ url_for('chat', other_user_id=u.id) }}">{{ u.name }}</a> ({{ u.email }})</li>
-    {% else %}
-      <li>No other registered users yet.</li>
-    {% endfor %}
-  </ul>
+<div class="feature-wrap">
+  <div class="feature-header">
+    <div>
+      <h2>Message Inbox</h2>
+      <span class="user-sub">Direct messages with fellow students</span>
+    </div>
+    <div class="pill-nav">
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('browse') }}">Listings</a>
+      <a href="{{ url_for('webinars') }}">Webinars</a>
+    </div>
+  </div>
 
-  <h3>Recent Messages</h3>
-  <ul>
-    {% for r in recent %}
-      <li>
-        <a href="{{ url_for('chat', other_user_id=r.other_id) }}">Chat with {{ r.other_name }}</a>:
-        {{ r.body }} <small>({{ r.created_at }})</small>
-      </li>
-    {% else %}
-      <li>No messages yet.</li>
-    {% endfor %}
-  </ul>
-</body>
-</html>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Start or Open Chat</h3>
+      {% if users %}
+        <ul class="user-list">
+          {% for u in users %}
+            <li class="user-item">
+              <div>
+                <span class="user-name">{{ u.name }}</span>
+                <span class="user-sub">{{ u.email }}</span>
+              </div>
+              <a class="btn-chat" href="{{ url_for('chat', other_user_id=u.id) }}">Chat</a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state">No other registered users yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Recent Conversations</h3>
+      {% if recent %}
+        <ul class="msg-list">
+          {% for r in recent %}
+            <li class="msg-item">
+              <div class="msg-top">
+                <a href="{{ url_for('chat', other_user_id=r.other_id) }}" style="font-weight:600; color:#2563eb; text-decoration:none;">
+                  {{ r.other_name }}
+                </a>
+                <span class="user-sub">{{ r.created_at }}</span>
+              </div>
+              <p class="msg-body">{{ r.body }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="empty-state">No messages yet. Pick a student to start chatting.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
