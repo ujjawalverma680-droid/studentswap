@@ -1,0 +1,39 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Inbox - StudentSwap</title></head>
+<body>
+  <h2>Message Inbox</h2>
+  <p>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a> |
+    <a href="{{ url_for('browse') }}">Listings</a> |
+    <a href="{{ url_for('webinars') }}">Webinars</a>
+  </p>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      {% for m in messages %}<p><strong>{{ m }}</strong></p>{% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <h3>Start or Open Chat with a Student</h3>
+  <ul>
+    {% for u in users %}
+      <li><a href="{{ url_for('chat', other_user_id=u.id) }}">{{ u.name }}</a> ({{ u.email }})</li>
+    {% else %}
+      <li>No other registered users yet.</li>
+    {% endfor %}
+  </ul>
+
+  <h3>Recent Messages</h3>
+  <ul>
+    {% for r in recent %}
+      <li>
+        <a href="{{ url_for('chat', other_user_id=r.other_id) }}">Chat with {{ r.other_name }}</a>:
+        {{ r.body }} <small>({{ r.created_at }})</small>
+      </li>
+    {% else %}
+      <li>No messages yet.</li>
+    {% endfor %}
+  </ul>
+</body>
+</html>
